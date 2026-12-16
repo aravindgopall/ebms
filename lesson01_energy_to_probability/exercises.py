@@ -1,0 +1,165 @@
+"""
+Lesson 1 exercises: energy -> probability.
+
+Fill in every TODO, then run:  python3 exercises.py
+Only numpy (and matplotlib for exercise 4) is needed.
+"""
+import numpy as np
+
+
+# ---------------------------------------------------------------------------
+# Exercise 1: Boltzmann distribution over a discrete set of states
+# ---------------------------------------------------------------------------
+def boltzmann(energies, T=1.0):
+    """
+    energies: 1D numpy array, the energy of each state
+    T: temperature (> 0)
+    returns: 1D numpy array of probabilities (same shape, sums to 1)
+    """
+    # TODO: implement p = exp(-E/T) / Z
+    raise NotImplementedError
+
+
+# ---------------------------------------------------------------------------
+# Exercise 1b: make it numerically stable
+#   Try boltzmann(np.array([1000., 1001., 1002.])) with your first version.
+#   What happens? Use fact #1 from the README to fix it.
+# ---------------------------------------------------------------------------
+def boltzmann_stable(energies, T=1.0):
+    # TODO: same output as boltzmann(), but must not overflow or underflow
+    #       for energies like [1000, 1001, 1002] or [-1000, -1001, -1002]
+    raise NotImplementedError
+
+
+# ---------------------------------------------------------------------------
+# Exercise 2: temperature
+#   Energies of 4 states: [0, 1, 2, 5]
+#   BEFORE running anything, predict (write it in ANSWERS below):
+#     - roughly what p looks like at T = 0.1
+#     - roughly what p looks like at T = 100
+#   Then fill in the function below and compare with your prediction.
+# ---------------------------------------------------------------------------
+def explore_temperature():
+    E = np.array([0.0, 1.0, 2.0, 5.0])
+    for T in [0.1, 0.5, 1.0, 2.0, 10.0, 100.0]:
+        # TODO: compute p with boltzmann_stable and print T and p (rounded to 3 decimals)
+        pass
+
+
+# ---------------------------------------------------------------------------
+# Exercise 3: continuous 1D, computing Z numerically on a grid
+#   For continuous x, Z = ∫ exp(-E(x)/T) dx. In 1D we can approximate it
+#   with a sum over a fine grid:  Z ≈ sum(exp(-E(x_i)/T)) * dx
+# ---------------------------------------------------------------------------
+def partition_function_1d(energy_fn, T=1.0, lo=-10.0, hi=10.0, n=10001):
+    """
+    energy_fn: function taking a numpy array x, returning energies (same shape)
+    returns: approximate Z (a float)
+    """
+    # TODO
+    raise NotImplementedError
+
+
+def quadratic_energy(x):
+    # E(x) = x^2 / 2
+    return 0.5 * x**2
+
+
+def double_well_energy(x):
+    # E(x) = (x^2 - 1)^2   -> two minima, at x = -1 and x = +1
+    return (x**2 - 1.0) ** 2
+
+
+# ---------------------------------------------------------------------------
+# Exercise 4: plot (no auto-check, just look)
+#   Plot the double-well energy E(x) and the density p(x) = exp(-E/T)/Z
+#   for T in [0.1, 0.5, 2.0] on x in [-2.5, 2.5].
+#   Save the plot to 'double_well.png'.
+# ---------------------------------------------------------------------------
+def plot_double_well():
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    # TODO
+    pass
+
+
+# ---------------------------------------------------------------------------
+# Your written answers
+# ---------------------------------------------------------------------------
+ANSWERS = """
+Q1 (Ex 1b): Why did the naive version break, and why is your fix allowed?
+A:
+
+Q2 (Ex 2): Your predictions for T=0.1 and T=100, and were they right?
+A:
+
+Q3 (Ex 3): With T=1, the quadratic energy gives Z ≈ ?   Which known
+    distribution is p(x) = exp(-x^2/2)/Z ?
+A:
+
+Q4: Say you compute Z with a grid of 100 points per dimension.
+    How many energy evaluations does that take in 1D? In 2D? For a 28x28
+    grayscale image (784 dims)? What does that tell you about EBMs?
+A:
+"""
+
+
+# ===========================================================================
+# Checker: don't edit below this line
+# ===========================================================================
+def _check(name, fn):
+    try:
+        fn()
+        print(f"[PASS] {name}")
+    except NotImplementedError:
+        print(f"[TODO] {name}")
+    except AssertionError as e:
+        print(f"[FAIL] {name}: {e}")
+    except Exception as e:
+        print(f"[FAIL] {name}: {type(e).__name__}: {e}")
+
+
+def _t1():
+    p = boltzmann(np.array([0.0, 1.0, 2.0]))
+    assert np.isclose(p.sum(), 1.0), "probabilities must sum to 1"
+    assert p[0] > p[1] > p[2], "lower energy should give higher probability"
+    expected = np.exp(-np.array([0, 1, 2.0])) / np.exp(-np.array([0, 1, 2.0])).sum()
+    assert np.allclose(p, expected), f"got {p}, expected {expected}"
+
+
+def _t1b():
+    for E in [np.array([1000.0, 1001.0, 1002.0]), np.array([-1000.0, -1001.0, -1002.0])]:
+        with np.errstate(all="raise"):
+            p = boltzmann_stable(E)
+        assert np.all(np.isfinite(p)), f"non-finite output for {E}"
+        assert np.isclose(p.sum(), 1.0)
+    p1 = boltzmann_stable(np.array([1000.0, 1001.0, 1002.0]))
+    p2 = boltzmann_stable(np.array([0.0, 1.0, 2.0]))
+    assert np.allclose(p1, p2), "shifting all energies should not change p"
+    p3 = boltzmann_stable(np.array([0.0, 2.0]), T=2.0)
+    assert np.allclose(p3, boltzmann_stable(np.array([0.0, 1.0]), T=1.0)), "temperature not handled"
+
+
+def _t3():
+    Z = partition_function_1d(quadratic_energy, T=1.0)
+    assert np.isclose(Z, np.sqrt(2 * np.pi), rtol=1e-3), f"Z={Z}, expected sqrt(2*pi)≈{np.sqrt(2*np.pi):.4f}"
+    Z2 = partition_function_1d(quadratic_energy, T=2.0)
+    assert np.isclose(Z2, np.sqrt(4 * np.pi), rtol=1e-3), f"T=2: Z={Z2}, expected {np.sqrt(4*np.pi):.4f}"
+
+
+if __name__ == "__main__":
+    _check("Ex 1  boltzmann", _t1)
+    _check("Ex 1b boltzmann_stable", _t1b)
+    print("\n--- Ex 2 temperature sweep ---")
+    try:
+        explore_temperature()
+    except NotImplementedError:
+        print("[TODO]")
+    print()
+    _check("Ex 3  partition_function_1d", _t3)
+    try:
+        plot_double_well()
+        print("Ex 4: if you saved it, open double_well.png")
+    except NotImplementedError:
+        print("[TODO] Ex 4")
