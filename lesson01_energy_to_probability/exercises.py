@@ -141,6 +141,43 @@ def _t1b():
     assert np.allclose(p3, boltzmann_stable(np.array([0.0, 1.0]), T=1.0)), "temperature not handled"
 
 
+def _reference(E, T=1.0):
+    logits = -np.asarray(E, dtype=float) / T
+    w = np.exp(logits - logits.max())
+    return w / w.sum()
+
+
+def _t1b_wide():
+    # Wide energy spreads and tiny temperatures: the shift must keep EVERY exponent <= 0
+    rng = np.random.default_rng(0)
+    cases = [
+        (np.array([0.0, 1000.0]), 1.0),
+        (np.array([0.0, 2000.0]), 1.0),
+        (np.array([-5000.0, 0.0, 5000.0]), 1.0),
+        (np.array([0.0, 1.0]), 0.001),
+        (np.array([0.0, 2.0, 3.0]), 0.001),
+        (rng.uniform(-1e4, 1e4, size=1000), 1.0),
+    ]
+    for E, T in cases:
+        # underflow to 0 is fine (that state's probability really is ~0); overflow / NaN is not
+        with np.errstate(over="raise", invalid="raise", divide="raise", under="ignore"):
+            p = boltzmann_stable(E, T)
+        exp = _reference(E, T)
+        assert np.all(np.isfinite(p)), f"non-finite output for E={E[:5]}..., T={T}"
+        assert np.allclose(p, exp), f"E={E[:5]}..., T={T}: got {p[:5]}, expected {exp[:5]}"
+
+
+def _t1_speed():
+    # 200k states should take milliseconds if you use whole-array numpy ops (no Python loop)
+    import time
+    E = np.random.default_rng(1).normal(size=200_000)
+    t0 = time.perf_counter()
+    p = boltzmann(E)
+    dt = time.perf_counter() - t0
+    assert np.allclose(p, _reference(E)), "wrong result on large input"
+    assert dt < 0.5, f"took {dt:.2f}s for 200k states, vectorize it (no loop / np.append)"
+
+
 def _t3():
     Z = partition_function_1d(quadratic_energy, T=1.0)
     assert np.isclose(Z, np.sqrt(2 * np.pi), rtol=1e-3), f"Z={Z}, expected sqrt(2*pi)≈{np.sqrt(2*np.pi):.4f}"
@@ -150,7 +187,9 @@ def _t3():
 
 if __name__ == "__main__":
     _check("Ex 1  boltzmann", _t1)
+    _check("Ex 1  boltzmann speed (vectorized)", _t1_speed)
     _check("Ex 1b boltzmann_stable", _t1b)
+    _check("Ex 1b boltzmann_stable wide spread / low T", _t1b_wide)
     print("\n--- Ex 2 temperature sweep ---")
     try:
         explore_temperature()
